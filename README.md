@@ -132,13 +132,16 @@ which replaces the deprecated `package:flutter/material.dart` import.
 ## Connect to the backend
 
 The app reads and writes real data through the Java backend
-([`abhishekyavi/brightsmile-backend`](https://github.com/abhishekyavi/brightsmile-backend)),
-running on your machine at `http://localhost:8080`.
+([`abhishekyavi/brightsmile-backend`](https://github.com/abhishekyavi/brightsmile-backend)).
+By default it calls the deployed dev backend on Cloud Run:
+`https://brightsmile-backend-dev-674105999007.asia-south1.run.app`.
 
-1. Start the backend (`./gradlew bootRun` in the backend repo; see its README).
-2. Run the app (`flutter run -d chrome`, or a flavor with `-t lib/main_drsharma.dart`).
-3. **Book a Visit** → **Fill demo data** → **Create Account**, then enter OTP `123456`
-   (the backend accepts it in local development; no SMS is sent).
+1. Run the app (`flutter run -d chrome`, or a flavor with `-t lib/main_drsharma.dart`).
+2. **Book a Visit** → **Fill demo data** → **Create Account**, then enter OTP `123456`
+   (the dev backend accepts it; no SMS is sent).
+
+To use a backend running on your machine instead, start it (`./gradlew bootRun` in the
+backend repo) and run the app with `--dart-define=API_BASE_URL=http://localhost:8080`.
 
 Each flavor's `tenantId` is its clinic slug on the backend, so it only sees its own clinic:
 
@@ -153,15 +156,16 @@ Build-time options (`lib/config/api_config.dart`):
 
 | Flag | Default | Use |
 |---|---|---|
-| `--dart-define=API_BASE_URL=...` | `http://localhost:8080` | Another backend address |
+| `--dart-define=API_BASE_URL=...` | `https://brightsmile-backend-dev-674105999007.asia-south1.run.app` | Another backend address |
 | `--dart-define=USE_DEMO_DATA=true` | off | No backend: in-memory demo data, no OTP |
 
-`localhost` means "this device". Chrome on your computer reaches the backend directly. On a
-real Android phone over USB, run `adb reverse tcp:8080 tcp:8080` once so the phone's
-`localhost:8080` reaches your computer. The Android emulator cannot use `localhost` for your
-computer; run it with `--dart-define=API_BASE_URL=http://10.0.2.2:8080`. Debug builds allow
-plain `http://` (`android/app/src/debug/AndroidManifest.xml`); release builds should point
-`API_BASE_URL` at an `https://` backend.
+When pointing `API_BASE_URL` at a local backend, `localhost` means "this device". Chrome on
+your computer reaches the backend directly. On a real Android phone over USB, run
+`adb reverse tcp:8080 tcp:8080` once so the phone's `localhost:8080` reaches your computer.
+The Android emulator cannot use `localhost` for your computer; run it with
+`--dart-define=API_BASE_URL=http://10.0.2.2:8080`. Debug builds allow plain `http://`
+(`android/app/src/debug/AndroidManifest.xml`); release builds must use an `https://` backend
+(the default already is).
 
 The profile, dentist photo, testimonials and gallery still come from the flavor's branding;
 bookings, slots and patient details come from the backend.
@@ -188,20 +192,20 @@ width.
 ## Run on Android
 
 `android/` has one product flavor per dentist, so pass the flavor and its entrypoint.
-With a phone on USB and the backend on your computer:
+With a phone on USB (uses the deployed dev backend by default):
 
 ```bash
-adb reverse tcp:8080 tcp:8080
 flutter run --flavor drsunil -t lib/main_drsunil.dart
 ```
 
-APK per dentist against a deployed backend (all four install side by side):
+APK per dentist (all four install side by side; pass `--dart-define=API_BASE_URL=...` to
+target a different backend):
 
 ```bash
-flutter build apk --flavor brightsmile -t lib/main.dart          --dart-define=API_BASE_URL=https://api.example.com
-flutter build apk --flavor drsharma    -t lib/main_drsharma.dart --dart-define=API_BASE_URL=https://api.example.com
-flutter build apk --flavor drpatel     -t lib/main_drpatel.dart  --dart-define=API_BASE_URL=https://api.example.com
-flutter build apk --flavor drsunil     -t lib/main_drsunil.dart  --dart-define=API_BASE_URL=https://api.example.com
+flutter build apk --flavor brightsmile -t lib/main.dart
+flutter build apk --flavor drsharma    -t lib/main_drsharma.dart
+flutter build apk --flavor drpatel     -t lib/main_drpatel.dart
+flutter build apk --flavor drsunil     -t lib/main_drsunil.dart
 ```
 
 The APKs are in `build/app/outputs/flutter-apk/app-<flavor>-release.apk`. See

@@ -94,31 +94,37 @@ reach the backend (debug builds get it from `src/debug` anyway).
 
 ### Run and build Android flavors
 
-Always pass both `--flavor` and the matching `-t` entrypoint, plus the
-backend URL:
+Always pass both `--flavor` and the matching `-t` entrypoint. The app
+defaults to the deployed dev backend
+(`https://brightsmile-backend-dev-674105999007.asia-south1.run.app`); add
+`--dart-define=API_BASE_URL=...` to target another one:
 
 ```bash
-# Debug run on a USB phone against the backend on your laptop
-adb reverse tcp:8080 tcp:8080
+# Debug run on a USB phone against the deployed dev backend
 flutter run --flavor drsunil -t lib/main_drsunil.dart
 
-# APKs against a deployed backend
-flutter build apk --flavor brightsmile -t lib/main.dart          --dart-define=API_BASE_URL=https://api.example.com
-flutter build apk --flavor drsharma    -t lib/main_drsharma.dart --dart-define=API_BASE_URL=https://api.example.com
-flutter build apk --flavor drpatel     -t lib/main_drpatel.dart  --dart-define=API_BASE_URL=https://api.example.com
-flutter build apk --flavor drsunil     -t lib/main_drsunil.dart  --dart-define=API_BASE_URL=https://api.example.com
+# Debug run on a USB phone against the backend on your laptop
+adb reverse tcp:8080 tcp:8080
+flutter run --flavor drsunil -t lib/main_drsunil.dart --dart-define=API_BASE_URL=http://localhost:8080
+
+# APKs against the deployed dev backend
+flutter build apk --flavor brightsmile -t lib/main.dart
+flutter build apk --flavor drsharma    -t lib/main_drsharma.dart
+flutter build apk --flavor drpatel     -t lib/main_drpatel.dart
+flutter build apk --flavor drsunil     -t lib/main_drsunil.dart
 # -> build/app/outputs/flutter-apk/app-<flavor>-release.apk
 
 # Play Store
-flutter build appbundle --flavor drsunil -t lib/main_drsunil.dart --dart-define=API_BASE_URL=https://api.example.com
+flutter build appbundle --flavor drsunil -t lib/main_drsunil.dart
 ```
 
 - Android builds need `--flavor`; plain `flutter run` on Android fails
   ("specify a flavor"). Web (`-d chrome`) needs no flavor.
 - A wrong `--flavor`/`-t` pair builds one dentist's branding under another's
   app name and ID, so keep them matched.
-- Without `API_BASE_URL` the app calls `http://localhost:8080`; on a phone
-  that only works with `adb reverse` over USB. The Android emulator uses
+- Without `API_BASE_URL` the app calls the deployed dev backend. To use a
+  local backend, pass `--dart-define=API_BASE_URL=http://localhost:8080`; on a
+  phone that only works with `adb reverse` over USB. The Android emulator uses
   `--dart-define=API_BASE_URL=http://10.0.2.2:8080`.
 - Release builds are signed with the debug key (fine for sideloading test
   APKs). Add your own keystore in `android/key.properties` before uploading

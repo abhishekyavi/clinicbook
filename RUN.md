@@ -24,9 +24,12 @@ On Android, also pass the flavor: `flutter run --flavor drsunil -t lib/main_drsu
 
 ### Backend
 
-The app calls the Java backend at `http://localhost:8080`, so start it first
-(`./gradlew bootRun` in `brightsmile-backend`). Sign-up OTP is `123456` locally.
-To run without the backend, add `--dart-define=USE_DEMO_DATA=true`.
+The app calls the deployed dev backend
+(`https://brightsmile-backend-dev-674105999007.asia-south1.run.app`) by default,
+so nothing needs to run locally. Sign-up OTP is `123456`.
+To use a local backend (`./gradlew bootRun` in `brightsmile-backend`), add
+`--dart-define=API_BASE_URL=http://localhost:8080`.
+To run without any backend, add `--dart-define=USE_DEMO_DATA=true`.
 See "Connect to the backend" in `README.md`.
 
 ## Open in the browser
