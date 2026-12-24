@@ -135,8 +135,8 @@ class BookingTicket extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 _InfoTile(
                   icon: Icons.location_on_outlined,
-                  label: branding.clinicName,
-                  value: branding.address,
+                  label: appointment.clinicName ?? branding.clinicName,
+                  value: appointment.clinicAddress ?? branding.address,
                 ),
                 if (showBookingId) ...[
                   const SizedBox(height: AppSpacing.md),

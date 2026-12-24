@@ -93,8 +93,12 @@ class _ConfirmationScreenState extends State<ConfirmationScreen>
                           ),
                           const SizedBox(height: 6),
                           Text(
-                            'Your visit with ${widget.appointment.doctor.name} '
-                            'is booked. We will remind you a day before.',
+                            widget.appointment.clinicName != null
+                                ? 'Your visit with ${widget.appointment.doctor.name} '
+                                    'at ${widget.appointment.clinicName} is booked. '
+                                    'We will remind you a day before.'
+                                : 'Your visit with ${widget.appointment.doctor.name} '
+                                    'is booked. We will remind you a day before.',
                             textAlign: TextAlign.center,
                             style: textTheme.bodyMedium,
                           ),

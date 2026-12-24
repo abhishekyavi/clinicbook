@@ -16,6 +16,7 @@ class DemoClinicBackend implements ClinicBackend {
     required this.dentist,
     required this.bookingIdPrefix,
     this.services = dentalServices,
+    this.locations = const [],
     DateTime Function()? clock,
     Random? random,
   })  : clock = clock ?? DateTime.now,
@@ -28,6 +29,9 @@ class DemoClinicBackend implements ClinicBackend {
 
   /// The clinic's treatments; demo past visits fall back to the first one.
   final List<DentalService> services;
+
+  /// Optional list of demo clinic branches (empty = single-branch UI).
+  final List<ClinicLocation> locations;
   final DateTime Function() clock;
   final Random _random;
   final List<Appointment> _appointments = [];
@@ -70,6 +74,9 @@ class DemoClinicBackend implements ClinicBackend {
   }
 
   @override
+  Future<List<ClinicLocation>> fetchLocations() async => List.of(locations);
+
+  @override
   Future<List<Appointment>> fetchAppointments() async => List.of(_appointments);
 
   /// The practice has one dentist, so any booking blocks the slot.
@@ -80,10 +87,17 @@ class DemoClinicBackend implements ClinicBackend {
       );
 
   @override
-  Future<List<SlotGroupView>> slots(DentalService service, DateTime day) async {
+  Future<List<SlotGroupView>> slots(
+    DentalService service,
+    DateTime day, {
+    String? clinicId,
+  }) async {
     if (day.weekday == DateTime.sunday) {
       return const [];
     }
+    final loc = clinicId == null
+        ? null
+        : locations.where((l) => l.id == clinicId).firstOrNull;
     return [
       for (final group in slotGroups)
         SlotGroupView(group.label, group.icon, [
@@ -91,6 +105,8 @@ class DemoClinicBackend implements ClinicBackend {
             SlotOption(
               dateTime: atTime(day, time),
               booked: _isTaken(atTime(day, time)),
+              clinicId: loc?.id,
+              clinicName: loc?.name,
             ),
         ]),
     ];
@@ -102,10 +118,15 @@ class DemoClinicBackend implements ClinicBackend {
     required VisitType visitType,
     required SlotOption slot,
     String? concern,
+    String? clinicId,
   }) async {
     if (slot.dateTime.weekday == DateTime.sunday || _isTaken(slot.dateTime)) {
       throw const ClinicApiException('This slot is no longer available.');
     }
+    final effectiveClinicId = clinicId ?? slot.clinicId;
+    final loc = effectiveClinicId == null
+        ? null
+        : locations.where((l) => l.id == effectiveClinicId).firstOrNull;
     final appointment = Appointment(
       bookingId: _newBookingId(),
       patient: _patient!,
@@ -114,6 +135,14 @@ class DemoClinicBackend implements ClinicBackend {
       visitType: visitType,
       dateTime: slot.dateTime,
       concern: concern,
+      clinicId: loc?.id ?? effectiveClinicId,
+      clinicName: loc?.name ?? slot.clinicName,
+      clinicAddress: loc == null
+          ? null
+          : [
+              if (loc.addressLine != null) loc.addressLine!,
+              if (loc.city != null) loc.city!,
+            ].join(', '),
     );
     _appointments.add(appointment);
     return appointment;
@@ -131,12 +160,16 @@ class DemoClinicBackend implements ClinicBackend {
 
   @override
   Future<Appointment> reschedule(
-      Appointment appointment, SlotOption slot) async {
+    Appointment appointment,
+    SlotOption slot, {
+    String? clinicId,
+  }) async {
     final moved = await book(
       service: appointment.service,
       visitType: appointment.visitType,
       slot: slot,
       concern: appointment.concern,
+      clinicId: clinicId,
     );
     await cancel(appointment);
     return moved;

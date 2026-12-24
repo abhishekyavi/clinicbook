@@ -31,7 +31,14 @@ class _RefreshCountingBackend implements ClinicBackend {
   Future<void> register(Patient patient) async {}
 
   @override
-  Future<List<SlotGroupView>> slots(DentalService service, DateTime day) async =>
+  Future<List<ClinicLocation>> fetchLocations() async => const [];
+
+  @override
+  Future<List<SlotGroupView>> slots(
+    DentalService service,
+    DateTime day, {
+    String? clinicId,
+  }) async =>
       const [];
 
   @override
@@ -46,11 +53,16 @@ class _RefreshCountingBackend implements ClinicBackend {
     required VisitType visitType,
     required SlotOption slot,
     String? concern,
+    String? clinicId,
   }) =>
       throw UnimplementedError();
 
   @override
-  Future<Appointment> reschedule(Appointment old, SlotOption slot) =>
+  Future<Appointment> reschedule(
+    Appointment old,
+    SlotOption slot, {
+    String? clinicId,
+  }) =>
       throw UnimplementedError();
 
   @override
