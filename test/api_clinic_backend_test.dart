@@ -181,4 +181,83 @@ void main() {
     expect(wallClock('2026-12-16T10:30:00.123Z'),
         DateTime(2026, 12, 16, 10, 30, 0, 123));
   });
+
+  test('reads locations, filters slots by clinicId and sends clinicId on book',
+      () async {
+    const branch1 = '11111111-0000-0000-0000-000000000001';
+    const branch2 = '22222222-0000-0000-0000-000000000002';
+    final api = backend((r) => switch ((r.method, r.url.path)) {
+          ('GET', '/api/clinics/dr-sharma') => {
+              'slug': 'dr-sharma',
+              'name': 'Dr. Sharma Dental',
+              'locations': [
+                {
+                  'id': branch1,
+                  'name': 'Indiranagar Branch',
+                  'addressLine': '100 Feet Road',
+                  'city': 'Bengaluru',
+                },
+                {
+                  'id': branch2,
+                  'name': 'Koramangala Branch',
+                  'addressLine': '80 Feet Road',
+                  'city': 'Bengaluru',
+                },
+              ],
+            },
+          ('GET', '/api/clinics/dr-sharma/slots') => {
+              'groups': [
+                {
+                  'name': 'Morning',
+                  'slots': [
+                    {
+                      'startsAt': '2026-12-17T09:00:00+05:30',
+                      'clinicId': branch2,
+                      'clinicName': 'Koramangala Branch',
+                    },
+                  ],
+                },
+              ],
+            },
+          ('POST', '/api/clinics/dr-sharma/me/appointments') => {
+              ..._appointmentJson(),
+              'clinic': {
+                'id': branch2,
+                'name': 'Koramangala Branch',
+                'addressLine': '80 Feet Road',
+                'city': 'Bengaluru',
+              },
+            },
+          _ => happyPath(r),
+        });
+
+    await api.verifyOtp(_patient.phone, '123456');
+    await api.register(_patient);
+
+    final locations = await api.fetchLocations();
+    expect(locations.map((l) => l.name),
+        ['Indiranagar Branch', 'Koramangala Branch']);
+
+    final consultation = dentalServices.first;
+    final groups = await api.slots(
+      consultation,
+      DateTime(2026, 12, 17),
+      clinicId: branch2,
+    );
+    expect(requests.last.url.queryParameters['clinicId'], branch2);
+    final slot = groups.single.slots.single;
+    expect(slot.clinicId, branch2);
+    expect(slot.clinicName, 'Koramangala Branch');
+
+    final booked = await api.book(
+      service: consultation,
+      visitType: VisitType.firstVisit,
+      slot: slot,
+      clinicId: branch2,
+    );
+    expect(jsonDecode(requests.last.body)['clinicId'], branch2);
+    expect(booked.clinicId, branch2);
+    expect(booked.clinicName, 'Koramangala Branch');
+    expect(booked.clinicAddress, '80 Feet Road, Bengaluru');
+  });
 }

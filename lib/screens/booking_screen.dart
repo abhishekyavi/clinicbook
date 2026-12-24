@@ -38,6 +38,7 @@ class _BookingScreenState extends State<BookingScreen> {
   late VisitType _visitType =
       widget.reschedule?.visitType ?? VisitType.firstVisit;
   DateTime? _day;
+  String? _clinicId;
   SlotOption? _slot;
   bool _dayPicked = false;
   bool _isSubmitting = false;
@@ -49,37 +50,82 @@ class _BookingScreenState extends State<BookingScreen> {
     if (_day == null) {
       final store = ClinicScope.of(context);
       _day = store.bookingDays.firstWhere(store.isOpen);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (mounted) {
-          _loadSlots(store);
+      _syncInitialBranch(store);
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        if (!mounted) {
+          return;
         }
+        if (store.locations.isEmpty) {
+          await store.loadLocations();
+          if (!mounted) {
+            return;
+          }
+          setState(() => _syncInitialBranch(store));
+        }
+        _loadSlots(store);
       });
     }
+  }
+
+  void _syncInitialBranch(ClinicStore store) {
+    if (store.locations.length <= 1) {
+      _clinicId = null;
+      return;
+    }
+    if (_clinicId != null && store.locations.any((l) => l.id == _clinicId)) {
+      return;
+    }
+    final preferred = widget.reschedule?.clinicId;
+    if (preferred != null && store.locations.any((l) => l.id == preferred)) {
+      _clinicId = preferred;
+    } else {
+      _clinicId = store.locations.first.id;
+    }
+  }
+
+  ClinicLocation? _selectedLocation(ClinicStore store) {
+    if (store.locations.length <= 1 || _clinicId == null) {
+      return null;
+    }
+    return store.locations.where((l) => l.id == _clinicId).firstOrNull;
   }
 
   /// Loads the service's slots, then jumps to the first day with a free slot
   /// unless the patient already picked a day.
   Future<void> _loadSlots(ClinicStore store) async {
     final service = _service;
+    final clinicId = _clinicId;
     setState(() => _loadError = null);
     try {
-      await store.loadSlots(service);
+      await store.loadSlots(service, clinicId: clinicId);
     } on ClinicApiException catch (e) {
       if (mounted) {
         setState(() => _loadError = e.message);
       }
       return;
     }
-    if (!mounted || _dayPicked || service != _service) {
+    if (!mounted || _dayPicked || service != _service || clinicId != _clinicId) {
       return;
     }
     final days = store.bookingDays;
     setState(() {
       _day = days.firstWhere(
-        (day) => store.hasFreeSlot(service, day),
+        (day) => store.hasFreeSlot(service, day, clinicId: clinicId),
         orElse: () => days.firstWhere(store.isOpen),
       );
     });
+  }
+
+  void _selectBranch(ClinicStore store, String? clinicId) {
+    if (clinicId == null || clinicId == _clinicId) {
+      return;
+    }
+    setState(() {
+      _clinicId = clinicId;
+      _slot = null;
+      _dayPicked = false;
+    });
+    _loadSlots(store);
   }
 
   @override
@@ -127,6 +173,7 @@ class _BookingScreenState extends State<BookingScreen> {
               visitType: _visitType,
               slot: _slot!,
               concern: concern,
+              clinicId: _clinicId,
             )
           : await store.reschedule(
               old,
@@ -134,6 +181,7 @@ class _BookingScreenState extends State<BookingScreen> {
               visitType: _visitType,
               slot: _slot!,
               concern: concern,
+              clinicId: _clinicId,
             );
     } on ClinicApiException catch (e) {
       if (!mounted) {
@@ -165,6 +213,8 @@ class _BookingScreenState extends State<BookingScreen> {
     final textTheme = Theme.of(context).textTheme;
     final localizations = MaterialLocalizations.of(context);
     final day = _day!;
+    final selectedLocation = _selectedLocation(store);
+    final slotGroups = store.slotsFor(_service, day, clinicId: _clinicId);
 
     return Scaffold(
       appBar: AppBar(
@@ -248,6 +298,30 @@ class _BookingScreenState extends State<BookingScreen> {
                         setState(() => _visitType = selection.first),
                   ),
                 ),
+                if (store.locations.length > 1) ...[
+                  const SectionHeader(title: 'Select branch'),
+                  DropdownButtonFormField<String>(
+                    initialValue: _clinicId,
+                    isExpanded: true,
+                    decoration: const InputDecoration(
+                      prefixIcon: Icon(Icons.location_on_outlined),
+                      fillColor: Colors.white,
+                    ),
+                    items: [
+                      for (final loc in store.locations)
+                        DropdownMenuItem(
+                          value: loc.id,
+                          child: Text(
+                            loc.city != null && loc.city!.isNotEmpty
+                                ? '${loc.name} (${loc.city})'
+                                : loc.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: (value) => _selectBranch(store, value),
+                  ),
+                ],
                 SectionHeader(title: 'Select date', trailing: monthYear(day)),
                 SizedBox(
                   height: 104,
@@ -263,25 +337,31 @@ class _BookingScreenState extends State<BookingScreen> {
                         date: date,
                         selected: isSameDay(date, day),
                         closed: !store.isOpen(date),
-                        enabled: store.hasFreeSlot(_service, date),
+                        enabled: store.hasFreeSlot(
+                          _service,
+                          date,
+                          clinicId: _clinicId,
+                        ),
                         onTap: () => _selectDay(date),
                       );
                     },
                   ),
                 ),
-                const SectionHeader(title: 'Select time'),
-                if (store.slotsFor(_service, day) == null)
+                SectionHeader(
+                  title: 'Select time',
+                  trailing: selectedLocation?.name,
+                ),
+                if (slotGroups == null)
                   _SlotsPlaceholder(
                     error: _loadError,
                     onRetry: () => _loadSlots(store),
                   )
-                else if (store.slotsFor(_service, day)!.isEmpty)
+                else if (slotGroups.isEmpty)
                   Text(
                     'No slots on this day. Please pick another date.',
                     style: textTheme.bodyMedium,
                   ),
-                for (final group in store.slotsFor(_service, day) ??
-                    const <SlotGroupView>[]) ...[
+                for (final group in slotGroups ?? const <SlotGroupView>[]) ...[
                   Padding(
                     padding: const EdgeInsets.only(bottom: 8, top: 4),
                     child: Row(
@@ -310,7 +390,8 @@ class _BookingScreenState extends State<BookingScreen> {
                               width: width,
                               child: SlotChip(
                                 label: localizations.formatTimeOfDay(slot.time),
-                                selected: _slot?.dateTime == slot.dateTime,
+                                selected: _slot?.dateTime == slot.dateTime &&
+                                    _slot?.clinicId == slot.clinicId,
                                 booked: slot.booked,
                                 onTap: () => setState(() => _slot = slot),
                               ),
@@ -362,7 +443,9 @@ class _BookingScreenState extends State<BookingScreen> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _service.name,
+                          selectedLocation == null
+                              ? _service.name
+                              : '${_service.name} • ${selectedLocation.name}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: textTheme.bodySmall,

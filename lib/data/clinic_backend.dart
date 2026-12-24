@@ -4,12 +4,29 @@ import '../models/appointment.dart';
 import '../models/dental_service.dart';
 import '../models/patient.dart';
 
+/// A clinic branch / location returned by `GET /api/clinics/{slug}`.
+class ClinicLocation {
+  const ClinicLocation({
+    required this.id,
+    required this.name,
+    this.addressLine,
+    this.city,
+  });
+
+  final String id;
+  final String name;
+  final String? addressLine;
+  final String? city;
+}
+
 /// A bookable (or already taken) time on one day.
 class SlotOption {
   const SlotOption({
     required this.dateTime,
     required this.booked,
     this.startsAt,
+    this.clinicId,
+    this.clinicName,
   });
 
   /// Clinic wall-clock time of the slot.
@@ -18,6 +35,10 @@ class SlotOption {
 
   /// The backend's ISO-8601 start time, sent back unchanged when booking.
   final String? startsAt;
+
+  /// The clinic branch this slot belongs to (null in single-branch demo mode).
+  final String? clinicId;
+  final String? clinicName;
 
   TimeOfDay get time => TimeOfDay.fromDateTime(dateTime);
 }
@@ -63,22 +84,33 @@ abstract class ClinicBackend {
   /// Creates (or reuses) the patient's profile at this clinic.
   Future<void> register(Patient patient);
 
+  Future<List<ClinicLocation>> fetchLocations();
+
   Future<List<Appointment>> fetchAppointments();
 
   /// Slots for [service] on [day]; empty when the clinic is closed.
-  Future<List<SlotGroupView>> slots(DentalService service, DateTime day);
+  Future<List<SlotGroupView>> slots(
+    DentalService service,
+    DateTime day, {
+    String? clinicId,
+  });
 
   Future<Appointment> book({
     required DentalService service,
     required VisitType visitType,
     required SlotOption slot,
     String? concern,
+    String? clinicId,
   });
 
   Future<void> cancel(Appointment appointment);
 
   /// Moves [appointment] to [slot], keeping its service and visit type.
-  Future<Appointment> reschedule(Appointment appointment, SlotOption slot);
+  Future<Appointment> reschedule(
+    Appointment appointment,
+    SlotOption slot, {
+    String? clinicId,
+  });
 }
 
 const slotGroupIcons = {

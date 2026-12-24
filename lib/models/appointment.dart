@@ -33,6 +33,9 @@ class Appointment {
     required this.dateTime,
     this.concern,
     this.status = BookingStatus.confirmed,
+    this.clinicId,
+    this.clinicName,
+    this.clinicAddress,
   });
 
   final String bookingId;
@@ -46,6 +49,9 @@ class Appointment {
   final DateTime dateTime;
   final String? concern;
   final BookingStatus status;
+  final String? clinicId;
+  final String? clinicName;
+  final String? clinicAddress;
 
   Appointment copyWith({BookingStatus? status}) => Appointment(
         bookingId: bookingId,
@@ -57,5 +63,8 @@ class Appointment {
         dateTime: dateTime,
         concern: concern,
         status: status ?? this.status,
+        clinicId: clinicId,
+        clinicName: clinicName,
+        clinicAddress: clinicAddress,
       );
 }
