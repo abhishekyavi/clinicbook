@@ -37,9 +37,30 @@ class ApiClinicBackend implements ClinicBackend {
 
   /// Backend service UUID by service code (`CONSULT`, `CLEAN`, ...).
   Map<String, String>? _serviceIds;
+  List<ClinicLocation>? _locations;
 
   @override
   bool get requiresOtp => true;
+
+  @override
+  Future<List<ClinicLocation>> fetchLocations() async {
+    if (_locations != null) {
+      return _locations!;
+    }
+    final body = await _send('GET', '/api/clinics/$slug') as Map<String, dynamic>;
+    final raw = body['locations'] as List<dynamic>? ?? const [];
+    _locations = [
+      for (final item in raw)
+        if (item is Map<String, dynamic>)
+          ClinicLocation(
+            id: item['id'] as String,
+            name: item['name'] as String,
+            addressLine: item['addressLine'] as String?,
+            city: item['city'] as String?,
+          ),
+    ];
+    return _locations!;
+  }
 
   @override
   Future<OtpChallenge> requestOtp(String phone) async {
@@ -102,10 +123,15 @@ class ApiClinicBackend implements ClinicBackend {
   }
 
   @override
-  Future<List<SlotGroupView>> slots(DentalService service, DateTime day) async {
+  Future<List<SlotGroupView>> slots(
+    DentalService service,
+    DateTime day, {
+    String? clinicId,
+  }) async {
     final body = await _send('GET', '/api/clinics/$slug/slots', query: {
       'serviceId': await _serviceId(service),
       'date': _isoDate(day),
+      if (clinicId != null) 'clinicId': clinicId,
     }) as Map<String, dynamic>;
     return [
       for (final group in body['groups'] as List<dynamic>)
@@ -117,6 +143,8 @@ class ApiClinicBackend implements ClinicBackend {
               SlotOption(
                 dateTime: wallClock(slot['startsAt'] as String),
                 startsAt: slot['startsAt'] as String,
+                clinicId: slot['clinicId'] as String?,
+                clinicName: slot['clinicName'] as String?,
                 booked: false,
               ),
           ],
@@ -130,7 +158,9 @@ class ApiClinicBackend implements ClinicBackend {
     required VisitType visitType,
     required SlotOption slot,
     String? concern,
+    String? clinicId,
   }) async {
+    final effectiveClinicId = clinicId ?? slot.clinicId;
     final body = await _send(
       'POST',
       '/api/clinics/$slug/me/appointments',
@@ -138,6 +168,7 @@ class ApiClinicBackend implements ClinicBackend {
       body: {
         'patientId': _patientId,
         'serviceId': await _serviceId(service),
+        if (effectiveClinicId != null) 'clinicId': effectiveClinicId,
         'startsAt': slot.startsAt,
         'visitType':
             visitType == VisitType.firstVisit ? 'first_visit' : 'follow_up',
@@ -159,12 +190,19 @@ class ApiClinicBackend implements ClinicBackend {
 
   @override
   Future<Appointment> reschedule(
-      Appointment appointment, SlotOption slot) async {
+    Appointment appointment,
+    SlotOption slot, {
+    String? clinicId,
+  }) async {
+    final effectiveClinicId = clinicId ?? slot.clinicId;
     final body = await _send(
       'POST',
       '/api/clinics/$slug/me/appointments/${appointment.remoteId}/reschedule',
       auth: true,
-      body: {'startsAt': slot.startsAt},
+      body: {
+        'startsAt': slot.startsAt,
+        if (effectiveClinicId != null) 'clinicId': effectiveClinicId,
+      },
     );
     return _appointment(body as Map<String, dynamic>);
   }
@@ -194,6 +232,15 @@ class ApiClinicBackend implements ClinicBackend {
         .where((e) => e.value == serviceId)
         .firstOrNull
         ?.key;
+    final clinicJson = json['clinic'] as Map<String, dynamic>?;
+    final clinicAddressParts = [
+      if (clinicJson?['addressLine'] is String &&
+          (clinicJson!['addressLine'] as String).isNotEmpty)
+        clinicJson['addressLine'] as String,
+      if (clinicJson?['city'] is String &&
+          (clinicJson!['city'] as String).isNotEmpty)
+        clinicJson['city'] as String,
+    ];
     return Appointment(
       bookingId: json['bookingCode'] as String,
       remoteId: json['id'] as String,
@@ -209,6 +256,10 @@ class ApiClinicBackend implements ClinicBackend {
       dateTime: wallClock(json['startsAt'] as String),
       concern: json['concern'] as String?,
       status: bookingStatusFromApi(json['status'] as String?),
+      clinicId: clinicJson?['id'] as String?,
+      clinicName: clinicJson?['name'] as String?,
+      clinicAddress:
+          clinicAddressParts.isEmpty ? null : clinicAddressParts.join(', '),
     );
   }
 

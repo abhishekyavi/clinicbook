@@ -28,14 +28,17 @@ class ClinicStore extends ChangeNotifier {
   // Injectable so tests can fix "today".
   final DateTime Function() clock;
   List<Appointment> _appointments = [];
+  List<ClinicLocation> _locations = const [];
   Patient? _patient;
   DateTime? _nextAvailable;
-  final Map<(String, DateTime), List<SlotGroupView>> _slots = {};
-  final Set<String> _loadingSlots = {};
+  final Map<(String, String?, DateTime), List<SlotGroupView>> _slots = {};
+  final Set<(String, String?)> _loadingSlots = {};
 
   Patient? get patient => _patient;
 
   List<Appointment> get appointments => List.unmodifiable(_appointments);
+
+  List<ClinicLocation> get locations => List.unmodifiable(_locations);
 
   DateTime get today => dateOnly(clock());
 
@@ -99,37 +102,52 @@ class ClinicStore extends ChangeNotifier {
     await _refresh();
   }
 
-  /// Slots for [service] on [day], or null until [loadSlots] has fetched them.
-  List<SlotGroupView>? slotsFor(DentalService service, DateTime day) =>
-      _slots[(service.code, dateOnly(day))];
+  /// Loads clinic branch locations from the backend.
+  Future<void> loadLocations() async {
+    try {
+      _locations = await backend.fetchLocations();
+      notifyListeners();
+    } on ClinicApiException {
+      // Keep existing locations on error.
+    }
+  }
 
-  bool isLoadingSlots(DentalService service) =>
-      _loadingSlots.contains(service.code);
+  /// Slots for [service] on [day], or null until [loadSlots] has fetched them.
+  List<SlotGroupView>? slotsFor(
+    DentalService service,
+    DateTime day, {
+    String? clinicId,
+  }) =>
+      _slots[(service.code, clinicId, dateOnly(day))];
+
+  bool isLoadingSlots(DentalService service, {String? clinicId}) =>
+      _loadingSlots.contains((service.code, clinicId));
 
   /// Fetches [service]'s slots for every day in the booking window.
-  Future<void> loadSlots(DentalService service) async {
-    if (!_loadingSlots.add(service.code)) {
+  Future<void> loadSlots(DentalService service, {String? clinicId}) async {
+    final key = (service.code, clinicId);
+    if (!_loadingSlots.add(key)) {
       return;
     }
     notifyListeners();
     try {
       final days = bookingDays;
       final results = await Future.wait([
-        for (final day in days) backend.slots(service, day),
+        for (final day in days) backend.slots(service, day, clinicId: clinicId),
       ]);
       for (var i = 0; i < days.length; i++) {
-        _slots[(service.code, days[i])] = results[i];
+        _slots[(service.code, clinicId, days[i])] = results[i];
       }
     } finally {
-      _loadingSlots.remove(service.code);
+      _loadingSlots.remove(key);
       notifyListeners();
     }
   }
 
   /// Whether [day] has a free slot for [service]; open days count as free
   /// until their slots are loaded.
-  bool hasFreeSlot(DentalService service, DateTime day) {
-    final groups = slotsFor(service, day);
+  bool hasFreeSlot(DentalService service, DateTime day, {String? clinicId}) {
+    final groups = slotsFor(service, day, clinicId: clinicId);
     if (groups == null) {
       return isOpen(day);
     }
@@ -147,7 +165,7 @@ class ClinicStore extends ChangeNotifier {
         continue;
       }
       final groups = await backend.slots(consultation, day);
-      _slots[(consultation.code, day)] = groups;
+      _slots[(consultation.code, null, day)] = groups;
       for (final group in groups) {
         for (final slot in group.slots) {
           if (!slot.booked) {
@@ -164,6 +182,7 @@ class ClinicStore extends ChangeNotifier {
     required VisitType visitType,
     required SlotOption slot,
     String? concern,
+    String? clinicId,
   }) async {
     try {
       return await backend.book(
@@ -171,6 +190,7 @@ class ClinicStore extends ChangeNotifier {
         visitType: visitType,
         slot: slot,
         concern: concern,
+        clinicId: clinicId,
       );
     } finally {
       await _refreshAfterChange();
@@ -185,18 +205,20 @@ class ClinicStore extends ChangeNotifier {
     required VisitType visitType,
     required SlotOption slot,
     String? concern,
+    String? clinicId,
   }) async {
     try {
       if (service.code == old.service.code &&
           visitType == old.visitType &&
           (concern == null || concern == old.concern)) {
-        return await backend.reschedule(old, slot);
+        return await backend.reschedule(old, slot, clinicId: clinicId);
       }
       final appointment = await backend.book(
         service: service,
         visitType: visitType,
         slot: slot,
         concern: concern,
+        clinicId: clinicId,
       );
       try {
         await backend.cancel(old);
@@ -244,6 +266,13 @@ class ClinicStore extends ChangeNotifier {
   /// Reloads bookings and slots after anything that changes them.
   Future<void> _refresh() async {
     _appointments = await backend.fetchAppointments();
+    if (_locations.isEmpty) {
+      try {
+        _locations = await backend.fetchLocations();
+      } on ClinicApiException {
+        _locations = const [];
+      }
+    }
     _slots.clear();
     try {
       await _refreshNextAvailable();
