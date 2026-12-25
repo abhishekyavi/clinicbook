@@ -211,6 +211,27 @@ void main() {
       expect(find.text('Meet your dentist'), findsOneWidget);
     });
 
+    testWidgets('delete account confirms, removes profile and returns to welcome',
+        (tester) async {
+      await _pumpApp(tester);
+      await _createDemoAccount(tester);
+      expect(find.text('Rohan'), findsOneWidget);
+
+      await _tap(tester, find.byTooltip('Account'));
+      await _tap(tester, find.text('Delete account'));
+      expect(find.text('Delete account?'), findsOneWidget);
+      await _tap(tester, find.text('Cancel'));
+      expect(find.text('Rohan'), findsOneWidget);
+
+      await _tap(tester, find.byTooltip('Account'));
+      await _tap(tester, find.text('Delete account'));
+      await _tap(tester, find.widgetWithText(FilledButton, 'Delete account'));
+
+      expect(find.text('Book a Visit'), findsOneWidget);
+      expect(find.text('Your account has been deleted.'), findsOneWidget);
+      expect(find.text('Rohan'), findsNothing);
+    });
+
     testWidgets('sign in with an unknown number goes to the sign-up form',
         (tester) async {
       await _pumpApp(tester);

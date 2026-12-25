@@ -204,6 +204,17 @@ class DemoClinicBackend implements ClinicBackend {
     return moved;
   }
 
+  @override
+  Future<void> deleteAccount() async {
+    final current = _patient;
+    if (current != null) {
+      final phone = _normalizePhone(current.phone);
+      _profiles.remove(phone);
+      _appointments.removeWhere((a) => _normalizePhone(a.patient.phone) == phone);
+    }
+    _patient = null;
+  }
+
   String _newBookingId() {
     while (true) {
       final id = '$bookingIdPrefix-${1000 + _random.nextInt(9000)}';

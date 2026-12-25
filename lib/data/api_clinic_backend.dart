@@ -248,6 +248,12 @@ class ApiClinicBackend implements ClinicBackend {
     return _appointment(body as Map<String, dynamic>);
   }
 
+  @override
+  Future<void> deleteAccount() async {
+    await _send('DELETE', '/api/clinics/$slug/me/account', auth: true);
+    await logout();
+  }
+
   Future<void> _loadServices() async {
     _serviceIds ??= {
       for (final json

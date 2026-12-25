@@ -267,6 +267,17 @@ class ClinicStore extends ChangeNotifier {
     }
   }
 
+  /// Deletes the signed-in patient's account on the backend and clears state.
+  Future<void> deleteAccount() async {
+    await backend.deleteAccount();
+    _patient = null;
+    _appointments = [];
+    _slots.clear();
+    _loadingSlots.clear();
+    _nextAvailable = null;
+    notifyListeners();
+  }
+
   /// Reloads bookings from the backend (e.g. pull-to-refresh or app resume).
   Future<void> refreshBookings() async {
     try {

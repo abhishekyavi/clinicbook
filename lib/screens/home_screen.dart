@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../config/branding_scope.dart';
+import '../data/clinic_backend.dart';
 import '../models/appointment.dart';
 import '../models/dental_service.dart';
 import '../state/clinic_store.dart';
@@ -100,6 +101,62 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  Future<void> _deleteAccount() async {
+    final clinicName = BrandingScope.of(context).clinicName;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        final colorScheme = Theme.of(dialogContext).colorScheme;
+        return AlertDialog(
+          title: const Text('Delete account?'),
+          content: Text(
+            'This will cancel any upcoming appointments and permanently remove '
+            'your account and profile details from $clinicName. This action '
+            'cannot be undone.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: colorScheme.error,
+                foregroundColor: colorScheme.onError,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Delete account'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    final navigator = Navigator.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      await ClinicScope.of(context).deleteAccount();
+      navigator.pushAndRemoveUntil(
+        fadeSlideRoute(const WelcomeScreen()),
+        (route) => false,
+      );
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(content: Text('Your account has been deleted.')),
+        );
+    } on ClinicApiException catch (e) {
+      if (!mounted) {
+        return;
+      }
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
@@ -184,6 +241,8 @@ class _HomeScreenState extends State<HomeScreen> {
                         switch (action) {
                           case _AccountAction.logout:
                             _logout();
+                          case _AccountAction.deleteAccount:
+                            _deleteAccount();
                         }
                       },
                       itemBuilder: (context) => [
@@ -211,6 +270,21 @@ class _HomeScreenState extends State<HomeScreen> {
                             dense: true,
                             leading: Icon(Icons.logout_rounded),
                             title: Text('Log out'),
+                          ),
+                        ),
+                        PopupMenuItem<_AccountAction>(
+                          value: _AccountAction.deleteAccount,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            leading: Icon(
+                              Icons.delete_outline_rounded,
+                              color: colorScheme.error,
+                            ),
+                            title: Text(
+                              'Delete account',
+                              style: TextStyle(color: colorScheme.error),
+                            ),
                           ),
                         ),
                       ],
@@ -557,7 +631,7 @@ class _CategoryChip extends StatelessWidget {
   }
 }
 
-enum _AccountAction { logout }
+enum _AccountAction { logout, deleteAccount }
 
 class _UpcomingAppointmentCard extends StatelessWidget {
   const _UpcomingAppointmentCard({

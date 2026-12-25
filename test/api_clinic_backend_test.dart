@@ -295,4 +295,18 @@ void main() {
     expect(booked.clinicName, 'Koramangala Branch');
     expect(booked.clinicAddress, '80 Feet Road, Bengaluru');
   });
+
+  test('deleteAccount sends DELETE /me/account with bearer token', () async {
+    final api = backend(
+      happyPath,
+      status: (r) => r.method == 'DELETE' ? 204 : 200,
+    );
+
+    await api.verifyOtp(_patient.phone, '123456');
+    await api.deleteAccount();
+
+    expect(requests.last.method, 'DELETE');
+    expect(requests.last.url.path, '/api/clinics/dr-sharma/me/account');
+    expect(requests.last.headers['Authorization'], 'Bearer jwt-token');
+  });
 }

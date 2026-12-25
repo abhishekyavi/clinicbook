@@ -37,6 +37,9 @@ class _RefreshCountingBackend implements ClinicBackend {
   Future<void> logout() async {}
 
   @override
+  Future<void> deleteAccount() async {}
+
+  @override
   Future<List<ClinicLocation>> fetchLocations() async => const [];
 
   @override
