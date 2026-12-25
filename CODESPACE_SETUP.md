@@ -82,15 +82,20 @@ Install the project dependencies:
 flutter pub get
 ```
 
-Start the application:
+Start the application (Dr. Sharma flavor, deployed dev backend):
 
 ```bash
-flutter run -d web-server --web-hostname 0.0.0.0 --web-port 34381
+flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8082 \
+  -t lib/main_drsharma.dart \
+  --dart-define=API_BASE_URL=https://brightsmile-backend-dev-674105999007.asia-south1.run.app
 ```
+
+To run against a backend on your own machine instead, use
+`--dart-define=API_BASE_URL=http://localhost:8080`. See `RUN.md` for both modes.
 
 Wait until the terminal shows the application is being served. Open:
 
-http://localhost:34381
+http://localhost:8082
 
 ## Returning to an existing stopped Codespace
 
@@ -101,7 +106,9 @@ export PATH="$PATH:$HOME/flutter/bin"
 cd /workspaces/Flutter
 git pull
 flutter pub get
-flutter run -d web-server --web-hostname 0.0.0.0 --web-port 34381
+flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8082 \
+  -t lib/main_drsharma.dart \
+  --dart-define=API_BASE_URL=https://brightsmile-backend-dev-674105999007.asia-south1.run.app
 ```
 
 ## Return to the same code state
@@ -128,7 +135,7 @@ Once the application is running, you can view it in mobile screen size to test r
 
 1. Press `Ctrl + Shift + P` (or `Cmd + Shift + P` on Mac)
 2. Type: `Simple Browser: Show`
-3. Paste the application URL (displayed in terminal or use: `http://localhost:34381`)
+3. Paste the application URL (displayed in terminal or use: `http://localhost:8082`)
 4. Press Enter
 5. The app will open in VS Code's built-in browser
 
@@ -137,7 +144,7 @@ Then use Chrome DevTools (see Option 2) to toggle mobile view.
 ### Option 2: View in External Browser with Mobile Preview
 
 1. Open the application URL in your browser:
-   - Local: `http://localhost:34381`
+   - Local: `http://localhost:8082`
    - Or from the terminal output URL
 
 2. Open Chrome DevTools by pressing `F12` or `Ctrl + Shift + I`
@@ -182,12 +189,14 @@ flutter doctor
 flutter pub get
 ```
 
-If port `34381` is already in use, stop the old process or start with another port:
+If port `8082` is already in use, stop the old process or start with another port:
 
 ```bash
-flutter run -d web-server --web-hostname 0.0.0.0 --web-port 34382
+flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8083 \
+  -t lib/main_drsharma.dart \
+  --dart-define=API_BASE_URL=https://brightsmile-backend-dev-674105999007.asia-south1.run.app
 ```
 
 Then open:
 
-http://localhost:34382
+http://localhost:8083
