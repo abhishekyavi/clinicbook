@@ -56,20 +56,25 @@ Assets live under `assets/brands/<flavor>/` and are listed in `pubspec.yaml`.
 
 ## Run a flavor (Dart only — works today, including on web)
 
-```bash
-flutter run -t lib/main.dart            # BrightSmile Dental Care (default)
-flutter run -t lib/main_drsharma.dart   # Sharma Dental Care
-flutter run -t lib/main_drpatel.dart    # Patel Smile Studio
-flutter run -t lib/main_drsunil.dart    # FacioMax Dental Clinic
+`-t` selects the branding. The standard web command runs Dr. Sharma on port
+`8082` against the deployed dev backend (see `RUN.md` for the local-backend
+variant):
 
-# Chrome / web server
-flutter run -d chrome -t lib/main_drsharma.dart
-flutter run -d chrome -t lib/main_drpatel.dart
-flutter build web -t lib/main_drpatel.dart
+```bash
+flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8082 \
+  -t lib/main_drsharma.dart \
+  --dart-define=API_BASE_URL=https://brightsmile-backend-dev-674105999007.asia-south1.run.app
 ```
 
-On web, `-t` alone selects the branding. On Android, also pass the matching
-`--flavor` (below).
+| Entrypoint | Clinic |
+|---|---|
+| `lib/main_drsharma.dart` | Sharma Dental Care |
+| `lib/main.dart` | BrightSmile Dental Care (default) |
+| `lib/main_drpatel.dart` | Patel Smile Studio |
+| `lib/main_drsunil.dart` | FacioMax Dental Clinic |
+
+`flutter build web -t <entrypoint>` builds the same flavor for deployment.
+On Android, also pass the matching `--flavor` (below).
 
 ## Android product flavors
 

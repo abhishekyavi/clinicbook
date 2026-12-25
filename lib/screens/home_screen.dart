@@ -15,6 +15,7 @@ import '../widgets/service_card.dart';
 import 'dentist_profile_screen.dart';
 import 'my_bookings_screen.dart';
 import 'service_detail_screen.dart';
+import 'welcome_screen.dart';
 
 // Home: meet the dentist, see an upcoming visit and browse dental services.
 class HomeScreen extends StatefulWidget {
@@ -67,11 +68,47 @@ class _HomeScreenState extends State<HomeScreen> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
+  Future<void> _logout() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Log out?'),
+        content: const Text(
+          'You can sign back in any time with your phone number and the '
+          'one-time code we send you.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Log out'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      return;
+    }
+    final navigator = Navigator.of(context);
+    await ClinicScope.of(context).logout();
+    navigator.pushAndRemoveUntil(
+      fadeSlideRoute(const WelcomeScreen()),
+      (route) => false,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final store = ClinicScope.of(context);
-    final patient = store.patient!;
+    final patient = store.patient;
+    // Briefly null while the home screen animates out after logging out.
+    if (patient == null) {
+      return const Scaffold(body: SizedBox.shrink());
+    }
     final textTheme = Theme.of(context).textTheme;
     final services = _filteredServices;
     final upcoming = store.nextAppointment;
@@ -140,10 +177,48 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                     const SizedBox(width: 12),
-                    InitialsAvatar(
-                      initials: patient.initials,
-                      color: colorScheme.secondary,
-                      size: 46,
+                    PopupMenuButton<_AccountAction>(
+                      tooltip: 'Account',
+                      offset: const Offset(0, 52),
+                      onSelected: (action) {
+                        switch (action) {
+                          case _AccountAction.logout:
+                            _logout();
+                        }
+                      },
+                      itemBuilder: (context) => [
+                        PopupMenuItem<_AccountAction>(
+                          enabled: false,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                patient.name,
+                                style: textTheme.titleSmall?.copyWith(
+                                  color: AppColors.textPrimary,
+                                ),
+                              ),
+                              Text(patient.phone, style: textTheme.bodySmall),
+                            ],
+                          ),
+                        ),
+                        const PopupMenuDivider(),
+                        const PopupMenuItem<_AccountAction>(
+                          value: _AccountAction.logout,
+                          child: ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            dense: true,
+                            leading: Icon(Icons.logout_rounded),
+                            title: Text('Log out'),
+                          ),
+                        ),
+                      ],
+                      child: InitialsAvatar(
+                        initials: patient.initials,
+                        color: colorScheme.secondary,
+                        size: 46,
+                      ),
                     ),
                   ],
                 ),
@@ -481,6 +556,8 @@ class _CategoryChip extends StatelessWidget {
     );
   }
 }
+
+enum _AccountAction { logout }
 
 class _UpcomingAppointmentCard extends StatelessWidget {
   const _UpcomingAppointmentCard({

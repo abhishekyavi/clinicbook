@@ -33,7 +33,9 @@ data is lost when the app restarts.
 3. **Home** — greeting, a *Meet your dentist* card with the next free slot,
    an upcoming appointment card after booking, a demo-only emergency banner,
    and 10 dental services with search and category chips (General,
-   Cosmetic, Orthodontics, Surgery, Kids).
+   Cosmetic, Orthodontics, Surgery, Kids). Tapping the avatar in the header
+   opens the account menu with **Log out**, which returns to Welcome; sign
+   back in with the same phone number and a fresh OTP.
 4. **Dentist profile** — Dr. Ananya Kulkarni's experience, rating,
    qualifications, languages, clinic hours, smile gallery and patient
    testimonials.
@@ -68,12 +70,18 @@ as a ₹500 consultation with no treatment prices). Slots are shared.
 See [docs/FLAVORS.md](docs/FLAVORS.md) for the Android Gradle setup and the
 "add a new dentist" checklist.
 
+Run the Dr. Sharma flavor in the browser (see [RUN.md](RUN.md) for dev mode
+vs. local backend):
+
 ```bash
-flutter run -d chrome -t lib/main.dart            # BrightSmile Dental Care (default)
-flutter run -d chrome -t lib/main_drsharma.dart   # Sharma Dental Care
-flutter run -d chrome -t lib/main_drpatel.dart    # Patel Smile Studio
-flutter run -d chrome -t lib/main_drsunil.dart    # FacioMax Dental Clinic (Dr. Sunil Dutt)
+flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8082 \
+  -t lib/main_drsharma.dart \
+  --dart-define=API_BASE_URL=https://brightsmile-backend-dev-674105999007.asia-south1.run.app
 ```
+
+Other flavors: swap `-t` for `lib/main.dart` (BrightSmile),
+`lib/main_drpatel.dart` (Patel Smile Studio) or `lib/main_drsunil.dart`
+(FacioMax Dental Clinic, Dr. Sunil Dutt).
 
 | Flavor | Welcome | Home | Dentist profile | Confirmation |
 | --- | --- | --- | --- | --- |
@@ -136,12 +144,13 @@ The app reads and writes real data through the Java backend
 By default it calls the deployed dev backend on Cloud Run:
 `https://brightsmile-backend-dev-674105999007.asia-south1.run.app`.
 
-1. Run the app (`flutter run -d chrome`, or a flavor with `-t lib/main_drsharma.dart`).
+1. Run the app (see "Run in the browser" below).
 2. **Book a Visit** → **Fill demo data** → **Create Account**, then enter OTP `123456`
    (the dev backend accepts it; no SMS is sent).
 
 To use a backend running on your machine instead, start it (`./gradlew bootRun` in the
-backend repo) and run the app with `--dart-define=API_BASE_URL=http://localhost:8080`.
+backend repo) and run the app with `--dart-define=API_BASE_URL=http://localhost:8080`
+(see "Run without dev mode" below).
 
 Each flavor's `tenantId` is its clinic slug on the backend, so it only sees its own clinic:
 
@@ -178,11 +187,31 @@ flutter test
 flutter build web
 ```
 
-## Run in Chrome
+## Run in the browser
+
+Both commands run the Dr. Sharma flavor on port `8082`; open
+http://localhost:8082 once Flutter reports the app is being served.
+
+### Run in dev mode (deployed dev backend)
 
 ```bash
 git checkout dentist-demo
-flutter run -d chrome
+git pull
+flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8082 \
+  -t lib/main_drsharma.dart \
+  --dart-define=API_BASE_URL=https://brightsmile-backend-dev-674105999007.asia-south1.run.app
+```
+
+### Run without dev mode (local backend)
+
+Start the backend first (`./gradlew bootRun` in `brightsmile-backend`), then:
+
+```bash
+git checkout dentist-demo
+git pull
+flutter run -d web-server --web-hostname=0.0.0.0 --web-port=8082 \
+  -t lib/main_drsharma.dart \
+  --dart-define=API_BASE_URL=http://localhost:8080
 ```
 
 For the best demo, open Chrome DevTools' device toolbar and choose a phone

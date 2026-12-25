@@ -174,6 +174,36 @@ void main() {
       expect(
           find.text(DentistBrandings.brightSmile.dentist.name), findsOneWidget);
     });
+
+    testWidgets('log out returns to welcome and allows signing back in',
+        (tester) async {
+      await _pumpApp(tester);
+      await _createDemoAccount(tester);
+      expect(find.text('Rohan'), findsOneWidget);
+
+      await _tap(tester, find.byTooltip('Account'));
+      expect(find.text(demoPatientPhone), findsOneWidget);
+      await _tap(tester, find.text('Log out'));
+
+      // Confirmation dialog: cancelling keeps the patient signed in.
+      expect(find.text('Log out?'), findsOneWidget);
+      await _tap(tester, find.text('Cancel'));
+      expect(find.text('Rohan'), findsOneWidget);
+
+      await _tap(tester, find.byTooltip('Account'));
+      await _tap(tester, find.text('Log out'));
+      await _tap(tester, find.widgetWithText(FilledButton, 'Log out'));
+
+      expect(find.text('Book a Visit'), findsOneWidget);
+      expect(find.text('I already have an account'), findsOneWidget);
+      expect(find.text('Rohan'), findsNothing);
+
+      await _tap(tester, find.text('I already have an account'));
+      await _tap(tester, find.text('Fill demo data'));
+      await _tap(tester, find.text('Create Account'));
+      expect(find.text('Rohan'), findsOneWidget);
+      expect(find.text('Meet your dentist'), findsOneWidget);
+    });
   });
 
   group('Home', () {

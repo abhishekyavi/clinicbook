@@ -74,6 +74,12 @@ class DemoClinicBackend implements ClinicBackend {
   }
 
   @override
+  Future<void> logout() async {
+    _patient = null;
+    _appointments.clear();
+  }
+
+  @override
   Future<List<ClinicLocation>> fetchLocations() async => List.of(locations);
 
   @override

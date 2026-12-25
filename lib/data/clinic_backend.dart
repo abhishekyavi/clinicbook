@@ -84,6 +84,10 @@ abstract class ClinicBackend {
   /// Creates (or reuses) the patient's profile at this clinic.
   Future<void> register(Patient patient);
 
+  /// Forgets the signed-in patient and their credentials. Signing in again
+  /// needs a fresh phone + OTP round.
+  Future<void> logout();
+
   Future<List<ClinicLocation>> fetchLocations();
 
   Future<List<Appointment>> fetchAppointments();

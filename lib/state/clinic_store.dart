@@ -102,6 +102,17 @@ class ClinicStore extends ChangeNotifier {
     await _refresh();
   }
 
+  /// Signs the patient out and clears everything tied to their session.
+  Future<void> logout() async {
+    await backend.logout();
+    _patient = null;
+    _appointments = [];
+    _slots.clear();
+    _loadingSlots.clear();
+    _nextAvailable = null;
+    notifyListeners();
+  }
+
   /// Loads clinic branch locations from the backend.
   Future<void> loadLocations() async {
     try {
