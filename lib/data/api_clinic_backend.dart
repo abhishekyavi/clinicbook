@@ -107,6 +107,38 @@ class ApiClinicBackend implements ClinicBackend {
     _patient = patient;
   }
 
+  @override
+  Future<Patient?> signIn(String phone) async {
+    final existing =
+        await _send('GET', '/api/clinics/$slug/me/patients', auth: true)
+            as List<dynamic>;
+    if (existing.isEmpty) {
+      return null;
+    }
+    final json = existing.first as Map<String, dynamic>;
+    _patientId = json['id'] as String;
+    _patient = _patientFromJson(json, fallbackPhone: phone);
+    return _patient;
+  }
+
+  static Patient _patientFromJson(
+    Map<String, dynamic> json, {
+    required String fallbackPhone,
+  }) {
+    final gender = json['gender'] as String?;
+    final dob = json['dateOfBirth'] as String?;
+    return Patient(
+      name: json['fullName'] as String? ?? 'Patient',
+      phone: json['phone'] as String? ?? fallbackPhone,
+      email: json['email'] as String? ?? '',
+      // The backend allows a missing date of birth; the app never shows it.
+      dateOfBirth: dob == null ? DateTime(1970) : DateTime.parse(dob),
+      gender: gender == null || gender.isEmpty
+          ? 'Other'
+          : '${gender[0].toUpperCase()}${gender.substring(1).toLowerCase()}',
+    );
+  }
+
   /// The backend issues stateless bearer tokens, so dropping the token is
   /// enough; clinic-wide caches (services, locations) are kept.
   @override

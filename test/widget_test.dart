@@ -198,11 +198,36 @@ void main() {
       expect(find.text('I already have an account'), findsOneWidget);
       expect(find.text('Rohan'), findsNothing);
 
+      // Returning patient: phone number only, no sign-up form.
       await _tap(tester, find.text('I already have an account'));
-      await _tap(tester, find.text('Fill demo data'));
-      await _tap(tester, find.text('Create Account'));
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Full name'), findsNothing);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Phone number'),
+        demoPatientPhone,
+      );
+      await _tap(tester, find.text('Sign in'));
       expect(find.text('Rohan'), findsOneWidget);
       expect(find.text('Meet your dentist'), findsOneWidget);
+    });
+
+    testWidgets('sign in with an unknown number goes to the sign-up form',
+        (tester) async {
+      await _pumpApp(tester);
+      await _tap(tester, find.text('I already have an account'));
+
+      await _tap(tester, find.text('Sign in'));
+      expect(find.text('Please enter your phone number'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Phone number'),
+        '+91 90000 00000',
+      );
+      await _tap(tester, find.text('Sign in'));
+
+      expect(find.text('Create your account'), findsOneWidget);
+      expect(find.text('+91 90000 00000'), findsOneWidget);
+      expect(find.textContaining('No account found'), findsOneWidget);
     });
   });
 

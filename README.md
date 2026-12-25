@@ -25,11 +25,14 @@ data is lost when the app restarts.
 | ![Upcoming](docs/screenshots/9_my_bookings_upcoming.png) | ![Past](docs/screenshots/10_my_bookings_past.png) | ![Empty](docs/screenshots/8_my_bookings_empty.png) | ![Booking details](docs/screenshots/11_booking_detail.png) |
 
 1. **Welcome** — BrightSmile branding with a tooth logo, "Gentle, modern
-   dental care", *Book a Visit* and *I already have an account* (both open
-   Create Account).
+   dental care", *Book a Visit* (opens Create Account) and *I already have
+   an account* (opens Sign In).
 2. **Create Account** — name, phone, email, date of birth, gender and
    password, with inline validation, a simulated 1-second sign-up and a
-   **Fill demo data** shortcut.
+   **Fill demo data** shortcut. **Sign In** asks only for the phone number:
+   after the OTP, the profile already registered at this clinic is restored
+   and the app goes straight to Home. A number with no account here is sent
+   to Create Account with the phone pre-filled (no second OTP).
 3. **Home** — greeting, a *Meet your dentist* card with the next free slot,
    an upcoming appointment card after booking, a demo-only emergency banner,
    and 10 dental services with search and category chips (General,

@@ -31,6 +31,9 @@ class _RefreshCountingBackend implements ClinicBackend {
   Future<void> register(Patient patient) async {}
 
   @override
+  Future<Patient?> signIn(String phone) async => null;
+
+  @override
   Future<void> logout() async {}
 
   @override

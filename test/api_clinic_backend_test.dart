@@ -149,6 +149,41 @@ void main() {
         isEmpty);
   });
 
+  test('signIn restores the profile registered for the phone', () async {
+    final api = backend((r) => r.url.path.endsWith('/me/patients')
+        ? [
+            {
+              'id': _patientId,
+              'patientCode': 'SD-P-0001',
+              'fullName': 'Rohan Verma',
+              'phone': '+919876543210',
+              'email': 'rohan.v@example.com',
+              'dateOfBirth': '1990-06-15',
+              'gender': 'male',
+            },
+          ]
+        : happyPath(r));
+    await api.verifyOtp(_patient.phone, '123456');
+
+    final patient = await api.signIn(_patient.phone);
+
+    expect(patient, isNotNull);
+    expect(patient!.name, 'Rohan Verma');
+    expect(patient.phone, '+919876543210');
+    expect(patient.email, 'rohan.v@example.com');
+    expect(patient.dateOfBirth, DateTime(1990, 6, 15));
+    expect(patient.gender, 'Male');
+    final me = requests.singleWhere((r) => r.url.path.endsWith('/me/patients'));
+    expect(me.headers['Authorization'], 'Bearer jwt-token');
+  });
+
+  test('signIn returns null when the phone has no account at the clinic',
+      () async {
+    final api = backend(happyPath);
+    await api.verifyOtp(_patient.phone, '123456');
+    expect(await api.signIn(_patient.phone), isNull);
+  });
+
   test('surfaces the backend problem detail as the error message', () async {
     final api = backend(
       (r) => {'title': 'Conflict', 'detail': 'That slot was just booked.'},

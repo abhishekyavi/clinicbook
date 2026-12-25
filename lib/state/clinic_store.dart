@@ -102,6 +102,18 @@ class ClinicStore extends ChangeNotifier {
     await _refresh();
   }
 
+  /// Restores an existing account after OTP verification. Returns null (and
+  /// leaves the store signed out) when [phone] has no profile at this clinic.
+  Future<Patient?> signIn(String phone) async {
+    final patient = await backend.signIn(phone);
+    if (patient == null) {
+      return null;
+    }
+    _patient = patient;
+    await _refresh();
+    return patient;
+  }
+
   /// Signs the patient out and clears everything tied to their session.
   Future<void> logout() async {
     await backend.logout();
