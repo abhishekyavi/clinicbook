@@ -119,6 +119,9 @@ abstract class ClinicBackend {
     SlotOption slot, {
     String? clinicId,
   });
+
+  /// Permanently deletes the signed-in patient's account and clinic profile.
+  Future<void> deleteAccount();
 }
 
 const slotGroupIcons = {
