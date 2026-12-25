@@ -12,10 +12,15 @@ import '../widgets/primary_button.dart';
 import '../widgets/responsive_center.dart';
 import 'home_screen.dart';
 import 'otp_screen.dart';
+import 'sign_in_screen.dart';
 
 // Screen 2: the patient creates an account.
 class CreateAccountScreen extends StatefulWidget {
-  const CreateAccountScreen({super.key});
+  const CreateAccountScreen({super.key, this.verifiedPhone});
+
+  /// A phone number that already passed OTP on the sign-in screen but has no
+  /// account here yet. It is pre-filled and not re-verified on submit.
+  final String? verifiedPhone;
 
   @override
   State<CreateAccountScreen> createState() => _CreateAccountScreenState();
@@ -26,7 +31,8 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
 
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
-  final _phoneController = TextEditingController();
+  late final _phoneController =
+      TextEditingController(text: widget.verifiedPhone);
   final _emailController = TextEditingController();
   final _dobController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -129,7 +135,7 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
     final store = ClinicScope.of(context);
     final phone = _phoneController.text.trim();
     try {
-      if (store.requiresOtp) {
+      if (store.requiresOtp && phone != widget.verifiedPhone) {
         final challenge = await store.requestOtp(phone);
         if (!mounted) {
           return;
@@ -351,7 +357,16 @@ class _CreateAccountScreenState extends State<CreateAccountScreen> {
                     isLoading: _isSubmitting,
                     onPressed: _submit,
                   ),
-                  const SizedBox(height: AppSpacing.md),
+                  const SizedBox(height: AppSpacing.sm),
+                  TextButton(
+                    onPressed: _isSubmitting
+                        ? null
+                        : () => Navigator.of(context).pushReplacement(
+                              fadeSlideRoute(const SignInScreen()),
+                            ),
+                    child: const Text('Already have an account? Sign in'),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
                   Text(
                     'By continuing you agree to our Terms of Service and '
                     'Privacy Policy.',

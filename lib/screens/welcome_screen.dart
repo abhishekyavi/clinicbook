@@ -7,6 +7,7 @@ import '../widgets/initials_avatar.dart';
 import '../widgets/responsive_center.dart';
 import '../widgets/tooth_icon.dart';
 import 'create_account_screen.dart';
+import 'sign_in_screen.dart';
 
 // Screen 1: branding and the entry point into the demo.
 class WelcomeScreen extends StatelessWidget {
@@ -14,6 +15,10 @@ class WelcomeScreen extends StatelessWidget {
 
   void _start(BuildContext context) {
     Navigator.of(context).push(fadeSlideRoute(const CreateAccountScreen()));
+  }
+
+  void _signIn(BuildContext context) {
+    Navigator.of(context).push(fadeSlideRoute(const SignInScreen()));
   }
 
   @override
@@ -94,7 +99,7 @@ class WelcomeScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: AppSpacing.sm),
                             TextButton(
-                              onPressed: () => _start(context),
+                              onPressed: () => _signIn(context),
                               style: TextButton.styleFrom(
                                 foregroundColor: Colors.white,
                               ),

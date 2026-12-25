@@ -35,9 +35,16 @@ class DemoClinicBackend implements ClinicBackend {
   final DateTime Function() clock;
   final Random _random;
   final List<Appointment> _appointments = [];
+
+  /// Profiles registered on this device, by phone; survives [logout] so
+  /// "I already have an account" works in demo mode.
+  final Map<String, Patient> _profiles = {};
   Patient? _patient;
 
   DateTime get _today => dateOnly(clock());
+
+  static String _normalizePhone(String phone) =>
+      phone.replaceAll(RegExp(r'[\s-]'), '');
 
   @override
   bool get requiresOtp => false;
@@ -53,6 +60,7 @@ class DemoClinicBackend implements ClinicBackend {
   @override
   Future<void> register(Patient patient) async {
     _patient = patient;
+    _profiles[_normalizePhone(patient.phone)] = patient;
     _appointments
       ..clear()
       ..addAll([
@@ -74,16 +82,31 @@ class DemoClinicBackend implements ClinicBackend {
   }
 
   @override
+  Future<Patient?> signIn(String phone) async {
+    final patient = _profiles[_normalizePhone(phone)];
+    if (patient != null) {
+      _patient = patient;
+    }
+    return patient;
+  }
+
+  /// Bookings are kept so they reappear when the same patient signs back in.
+  @override
   Future<void> logout() async {
     _patient = null;
-    _appointments.clear();
   }
 
   @override
   Future<List<ClinicLocation>> fetchLocations() async => List.of(locations);
 
   @override
-  Future<List<Appointment>> fetchAppointments() async => List.of(_appointments);
+  Future<List<Appointment>> fetchAppointments() async => [
+        for (final a in _appointments)
+          if (_patient != null &&
+              _normalizePhone(a.patient.phone) ==
+                  _normalizePhone(_patient!.phone))
+            a,
+      ];
 
   /// The practice has one dentist, so any booking blocks the slot.
   bool _isTaken(DateTime dateTime) =>
