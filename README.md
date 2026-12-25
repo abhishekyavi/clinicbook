@@ -33,7 +33,9 @@ data is lost when the app restarts.
 3. **Home** — greeting, a *Meet your dentist* card with the next free slot,
    an upcoming appointment card after booking, a demo-only emergency banner,
    and 10 dental services with search and category chips (General,
-   Cosmetic, Orthodontics, Surgery, Kids).
+   Cosmetic, Orthodontics, Surgery, Kids). Tapping the avatar in the header
+   opens the account menu with **Log out**, which returns to Welcome; sign
+   back in with the same phone number and a fresh OTP.
 4. **Dentist profile** — Dr. Ananya Kulkarni's experience, rating,
    qualifications, languages, clinic hours, smile gallery and patient
    testimonials.

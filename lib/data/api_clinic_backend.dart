@@ -107,6 +107,15 @@ class ApiClinicBackend implements ClinicBackend {
     _patient = patient;
   }
 
+  /// The backend issues stateless bearer tokens, so dropping the token is
+  /// enough; clinic-wide caches (services, locations) are kept.
+  @override
+  Future<void> logout() async {
+    _token = null;
+    _patientId = null;
+    _patient = null;
+  }
+
   @override
   Future<List<Appointment>> fetchAppointments() async {
     await _loadServices();
